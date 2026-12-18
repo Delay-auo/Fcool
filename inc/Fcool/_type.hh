@@ -105,6 +105,7 @@ struct _tp_t : blank_t
     /// @brief the stored type
     using Tp = T_Tp;
 };
+
 /// @brief ### value identifier
 /// @tparam T_Tp Tp
 /// @tparam T_vl vl
@@ -483,6 +484,9 @@ template < typename T_Tp > constexpr bool is_mutable                     = !_Che
 /// @brief check if a type doesn't have volatile qualifier
 /// @tparam T_Tp 
 template < typename T_Tp > constexpr bool is_optimal                     = !_Check_v< T_Tp >;
+/// @brief check if a type can be used as a pointer (not a reference)
+/// @tparam T_Tp 
+template < typename T_Tp > constexpr bool _can_ptr                        = !_Check_ref< T_Tp >;
 /// @brief check if type is constructible with given typed arguments
 /// @tparam T_Tp 
 /// @tparam ...TS_Tp argumens
@@ -500,6 +504,8 @@ template < typename T_From, typename T_To > constexpr bool is_assignable = _vl_g
 /// @tparam T_To 
 template < typename T_From, typename T_To >
 using copy_cv = _Set_cv< T_To, _Check_c< T_From >, _Check_v< T_From > >;
+
+template < typename T_Tp > concept Pointable = _can_ptr< T_Tp >;
 
 template < typename T_Tp > concept check_constructible_copyable = is_constructible< T_Tp, _Place_ex_lc< T_Tp > >;
 template < typename T_Tp > concept check_constructible_moveable = is_constructible< T_Tp, _Place_ex_r< T_Tp > >;

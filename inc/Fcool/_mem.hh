@@ -32,7 +32,7 @@ namespace Fcool::_mem
 #pragma region // base classes
 
 /// @brief #### lightweight general pointer wrapper
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct _raw_ptr
 {
     constexpr _raw_ptr( ) noexcept = default;
@@ -51,7 +51,7 @@ struct _raw_ptr
     requires(_type::_Check_c<T_Tp>) : mem( that ) { }
     constexpr _raw_ptr( const _raw_ptr<_type::_Clear_v<T_Tp>>& that ) noexcept
     requires(_type::_Check_v<T_Tp>) : mem( that ) { }
-    template < typename T_As >
+    template < _type::Pointable T_As >
     constexpr _raw_ptr( const _raw_ptr<T_As>& that ) noexcept
     requires requires( T_As* _ptr ) { static_cast<T_Tp*>( _ptr ); }
     : mem( static_cast<T_Tp*>( static_cast<T_As*>( that ) ) ) { }
@@ -62,7 +62,7 @@ struct _raw_ptr
     requires(_type::_Check_c<T_Tp>) : _raw_ptr( that ) { }
     constexpr _raw_ptr( _raw_ptr<_type::_Clear_v<T_Tp>>&& that ) noexcept
     requires(_type::_Check_v<T_Tp>) : _raw_ptr( that ) { }
-    template < typename T_As >
+    template < _type::Pointable T_As >
     constexpr _raw_ptr( _raw_ptr<T_As>&& that ) noexcept
     requires requires( T_As* _ptr ) { static_cast<T_Tp*>( _ptr ); }
     : mem( static_cast<T_Tp*>( static_cast<T_As*>( that ) ) ) { }
@@ -103,7 +103,7 @@ struct _raw_ptr
     //
     /// @brief multi purpose pointer casting helper
     /// @tparam T_As 
-    template < typename T_As >
+    template < _type::Pointable T_As >
     constexpr _raw_ptr<T_As> cast( ) const {
         if constexpr (
             _type::is_same< T_Tp, T_As > ||
@@ -231,7 +231,7 @@ protected:
     //
 };
 /// @brief #### lightweight general object wrapper
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct _raw_obj : public _raw_ptr<T_Tp>
 {
     using _raw_ptr<T_Tp>::mem;
@@ -248,7 +248,7 @@ struct _raw_obj : public _raw_ptr<T_Tp>
     }
     /// @brief multi purpose object casting helper
     /// @tparam T_As 
-    template < typename T_As >
+    template < _type::Pointable T_As >
     constexpr _raw_obj<T_As> cast( ) const {
         return _raw_obj<T_As>( _raw_ptr<T_Tp>::template cast<T_As>() );
     }
@@ -257,7 +257,7 @@ struct _raw_obj : public _raw_ptr<T_Tp>
     }
 };
 /// @brief #### lightweight general array wrapper
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct _raw_arr : public _raw_ptr<T_Tp>
 {
     using _raw_ptr<T_Tp>::mem;
@@ -270,7 +270,7 @@ struct _raw_arr : public _raw_ptr<T_Tp>
     //
     /// @brief multi purpose array casting helper
     /// @tparam T_As 
-    template < typename T_As >
+    template < _type::Pointable T_As >
     constexpr _raw_arr<T_As> cast( ) const {
         return _raw_arr<T_As>( _raw_ptr<T_Tp>::template cast<T_As>() );
     }
@@ -282,7 +282,7 @@ struct _raw_arr : public _raw_ptr<T_Tp>
 
 /// @brief #### lightweight general object wrapper with arithetic operations
 /// @tparam T_Tp 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct obj : public _raw_obj<T_Tp>
 {
     static_assert( !_type::is_void<T_Tp>, "void memory objects not allowed" );
@@ -318,9 +318,9 @@ struct obj : public _raw_obj<T_Tp>
         return *this;
     }
 };
-template < typename T_Tp >
 /// @brief #### lightweight general array wrapper with arithetic operations
 /// @tparam T_Tp 
+template < _type::Pointable T_Tp >
 struct arr : public _raw_arr<T_Tp>
 {
     static_assert( !_type::is_void<T_Tp>, "void memory arrays not allowed" );
@@ -356,9 +356,9 @@ struct arr : public _raw_arr<T_Tp>
         return *this;
     }
 };
-template < typename T_Tp >
 /// @brief #### lightweight general pointer wrapper with arithetic operations
 /// @tparam T_Tp 
+template < _type::Pointable T_Tp >
 struct ptr : public _raw_ptr<T_Tp>
 {
     static_assert( !_type::is_void<T_Tp>, "void memory pointers not allowed" );
@@ -399,11 +399,11 @@ using buffer_cv = _raw_arr<const volatile void>;
 
 /// @brief forwarard iterator
 /// @tparam T_Tp 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 using  iterator_forward = obj<T_Tp>;
 /// @brief reverse iterator
 /// @tparam T_Tp 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct iterator_reverse : public _raw_obj<T_Tp>
 {
     using _raw_obj<T_Tp>::mem;
@@ -441,7 +441,7 @@ struct iterator_reverse : public _raw_obj<T_Tp>
 
 /// @brief sized array type
 /// @tparam T_Tp 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct arr_view : public _raw_arr<T_Tp>
 {
     using _raw_arr<T_Tp>::mem;
@@ -549,7 +549,7 @@ struct arr_view : public _raw_arr<T_Tp>
 /// @tparam T_Tp 
 /// @param mem 
 /// @return casted type
-template < typename T_As, typename T_Tp >
+template < _type::Pointable T_As, _type::Pointable T_Tp >
 constexpr _raw_ptr<T_As> cast( const _raw_ptr<T_Tp>& mem ) {
     return mem.template cast<T_As>( );
 }
@@ -558,7 +558,7 @@ constexpr _raw_ptr<T_As> cast( const _raw_ptr<T_Tp>& mem ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @return casted type
-template < typename T_As, typename T_Tp >
+template < _type::Pointable T_As, _type::Pointable T_Tp >
 constexpr _raw_obj<T_As> cast( const _raw_obj<T_Tp>& mem ) {
     return static_cast<_raw_obj<T_As>>(
         mem.template cast<T_As>( )
@@ -569,7 +569,7 @@ constexpr _raw_obj<T_As> cast( const _raw_obj<T_Tp>& mem ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @return casted type
-template < typename T_As, typename T_Tp >
+template < _type::Pointable T_As, _type::Pointable T_Tp >
 constexpr _raw_arr<T_As> cast( const _raw_arr<T_Tp>& mem ) {
     return static_cast<_raw_arr<T_As>>(
         mem.template cast<T_As>( )
@@ -579,7 +579,7 @@ constexpr _raw_arr<T_As> cast( const _raw_arr<T_Tp>& mem ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @return a general handle
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr handle_m cast_handle_m( const _raw_obj<T_Tp>& mem ) {
     return cast<void>( mem );
 }
@@ -587,7 +587,7 @@ constexpr handle_m cast_handle_m( const _raw_obj<T_Tp>& mem ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @return a general buffer
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr buffer_m cast_buffer_m( const _raw_arr<T_Tp>& mem ) {
     return cast<void>( mem );
 }
@@ -595,7 +595,7 @@ constexpr buffer_m cast_buffer_m( const _raw_arr<T_Tp>& mem ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @return a constant handle
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr handle_c cast_handle_c( const _raw_obj<T_Tp>& mem ) {
     return cast<const void>( mem );
 }
@@ -603,7 +603,7 @@ constexpr handle_c cast_handle_c( const _raw_obj<T_Tp>& mem ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @return a constant buffer
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr buffer_c cast_buffer_c( const _raw_arr<T_Tp>& mem ) {
     return cast<const void>( mem );
 }
@@ -611,7 +611,7 @@ constexpr buffer_c cast_buffer_c( const _raw_arr<T_Tp>& mem ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @return a volatile handle
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr handle_v cast_handle_v( const _raw_obj<T_Tp>& mem ) {
     return cast<volatile void>( mem );
 }
@@ -619,7 +619,7 @@ constexpr handle_v cast_handle_v( const _raw_obj<T_Tp>& mem ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @return a volatile buffer
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr buffer_v cast_buffer_v( const _raw_arr<T_Tp>& mem ) {
     return cast<volatile void>( mem );
 }
@@ -627,7 +627,7 @@ constexpr buffer_v cast_buffer_v( const _raw_arr<T_Tp>& mem ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @return a qualified handle
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr handle_cv cast_handle_v( const _raw_obj<T_Tp>& mem ) {
     return cast<const volatile void>( mem );
 }
@@ -635,7 +635,7 @@ constexpr handle_cv cast_handle_v( const _raw_obj<T_Tp>& mem ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @return a qualified buffer
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr buffer_cv cast_buffer_v( const _raw_arr<T_Tp>& mem ) {
     return cast<const volatile void>( mem );
 }
@@ -644,7 +644,7 @@ constexpr buffer_cv cast_buffer_v( const _raw_arr<T_Tp>& mem ) {
 /// @tparam T_Out 
 /// @param in 
 /// @param out 
-template < typename T_Tp, typename T_Out = T_Tp >
+template < _type::Pointable T_Tp, _type::Pointable T_Out = T_Tp >
 constexpr void assign_copy( _raw_obj<T_Tp> in, _raw_obj<T_Out> out ) noexcept {
     *out = *in;
 }
@@ -654,7 +654,7 @@ constexpr void assign_copy( _raw_obj<T_Tp> in, _raw_obj<T_Out> out ) noexcept {
 /// @param in 
 /// @param out 
 /// @param span 
-template < typename T_Tp, typename T_Out = T_Tp >
+template < _type::Pointable T_Tp, _type::Pointable T_Out = T_Tp >
 constexpr void assign_copy( _raw_arr<T_Tp> in, _raw_arr<T_Out> out, addr_t span ) noexcept {
     for ( addr_t i = 0; i < span; ++i )
         out[i] = in[i];
@@ -664,7 +664,7 @@ constexpr void assign_copy( _raw_arr<T_Tp> in, _raw_arr<T_Out> out, addr_t span 
 /// @tparam T_Out 
 /// @param in 
 /// @param out 
-template < typename T_Tp, typename T_Out = T_Tp >
+template < _type::Pointable T_Tp, _type::Pointable T_Out = T_Tp >
 constexpr void assign_move( _raw_obj<T_Tp> in, _raw_obj<T_Out> out ) noexcept {
     *out = _type::move( *in );
 }
@@ -674,7 +674,7 @@ constexpr void assign_move( _raw_obj<T_Tp> in, _raw_obj<T_Out> out ) noexcept {
 /// @param in 
 /// @param out 
 /// @param span 
-template < typename T_Tp, typename T_Out = T_Tp >
+template < _type::Pointable T_Tp, _type::Pointable T_Out = T_Tp >
 constexpr void assign_move( _raw_arr<T_Tp> in, _raw_arr<T_Out> out, addr_t span ) noexcept {
     if ( in == out )
         return;
@@ -689,7 +689,7 @@ constexpr void assign_move( _raw_arr<T_Tp> in, _raw_arr<T_Out> out, addr_t span 
 /// @tparam T_Tp 
 /// @param in 
 /// @param out 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr void copy( _raw_obj<_type::_Place_c<T_Tp>> in, _raw_obj<_type::_Clear_c<T_Tp>> out ) noexcept {
     using nfs_t = _cpu::_nat_from_size<sizeof(T_Tp)>;
     assign_copy<nfs_t>(
@@ -703,7 +703,7 @@ constexpr void copy( _raw_obj<_type::_Place_c<T_Tp>> in, _raw_obj<_type::_Clear_
 /// @param in 
 /// @param out 
 /// @param span 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr void copy( _raw_arr<_type::_Place_c<T_Tp>> in, _raw_arr<_type::_Clear_c<T_Tp>> out, addr_t span ) noexcept {
     using nfs_t = _cpu::_nat_from_size<sizeof(T_Tp)>;
     assign_copy<nfs_t>(
@@ -716,7 +716,7 @@ constexpr void copy( _raw_arr<_type::_Place_c<T_Tp>> in, _raw_arr<_type::_Clear_
 /// @tparam T_Tp 
 /// @param in 
 /// @param out 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr void move( _raw_obj<_type::_Place_c<T_Tp>> in, _raw_obj<_type::_Clear_c<T_Tp>> out ) noexcept {
     using nfs_t = _cpu::_nat_from_size<sizeof(T_Tp)>;
     assign_move<nfs_t>(
@@ -730,7 +730,7 @@ constexpr void move( _raw_obj<_type::_Place_c<T_Tp>> in, _raw_obj<_type::_Clear_
 /// @param in 
 /// @param out 
 /// @param span 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr void move( _raw_arr<_type::_Place_c<T_Tp>> in, _raw_arr<_type::_Clear_c<T_Tp>> out, addr_t span ) noexcept {
     using nfs_t = _cpu::_nat_from_size<sizeof(T_Tp)>;
     assign_move<nfs_t>(
@@ -756,14 +756,14 @@ void except( );
 /// @tparam ...TS_Args 
 /// @param mem 
 /// @param ...args 
-template < typename T_Tp, typename... TS_Args >
+template < _type::Pointable T_Tp, typename... TS_Args >
 constexpr void place_obj( _raw_obj<T_Tp> mem, TS_Args&&... args ) {
     ::new ( static_cast<void*>( cast<void>( mem ) ) ) T_Tp( _type::forward<TS_Args>( args )... );
 }
 /// @brief ### deconstructs object
 /// @tparam T_Tp 
 /// @param mem 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr void flush_obj( _raw_obj<T_Tp> mem ) {
     return mem->~T_Tp( );
 }
@@ -802,7 +802,7 @@ inline handle_m create_handle( addr_t size, _ali_t align ) {
 /// @tparam ...TS_Args 
 /// @param ...args 
 /// @return 
-template < typename T_Tp, typename... TS_Args >
+template < _type::Pointable T_Tp, typename... TS_Args >
 constexpr _raw_obj<T_Tp> create_obj( TS_Args&&... args ) {
     obj<T_Tp> mem = create_handle( sizeof(T_Tp), alignof(T_Tp) );
     obj_place<T_Tp,TS_Args...>( mem, _type::forward<TS_Args>( args )... );
@@ -814,7 +814,7 @@ constexpr _raw_obj<T_Tp> create_obj( TS_Args&&... args ) {
 /// @tparam ...TS_Args 
 /// @param ...args 
 /// @return 
-template < typename T_Tp, typename... TS_Args >
+template < _type::Pointable T_Tp, typename... TS_Args >
 constexpr _raw_obj<T_Tp> make_obj( TS_Args&&... args ) {
     #if FCOOLMACRO_MEMEXCEPT
         handle_m mem( new T_Tp( _type::forward<TS_Args>( args )... ) );
@@ -840,7 +840,7 @@ inline void delete_handle( handle_c mem, _ali_t align ) noexcept {
 /// @warning ### doesn't work on objects created with make_obj( ... )
 /// @tparam T_Tp 
 /// @param mem 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr void delete_obj( _raw_obj<T_Tp> mem ) {
     flush_obj<T_Tp>( mem );
     delete_handle( mem, alignof(T_Tp) );
@@ -849,7 +849,7 @@ constexpr void delete_obj( _raw_obj<T_Tp> mem ) {
 /// @warning ### only works on objects created with make_obj( ... )
 /// @tparam T_Tp 
 /// @param mem 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr void free_obj( _raw_obj<T_Tp> mem ) {
     delete static_cast<T_Tp*>( mem );
 }
@@ -860,7 +860,7 @@ constexpr void free_obj( _raw_obj<T_Tp> mem ) {
 /// @param mem 
 /// @param span 
 /// @param ...args one argument = one object ( amount crossing span is undefined behavior )
-template < typename T_Tp, typename... TS_Args >
+template < _type::Pointable T_Tp, typename... TS_Args >
 constexpr void place_arr( _raw_arr<T_Tp> mem, addr_t span, TS_Args&&... args ) {
     addr_t i = 0;
     arr<T_Tp> _arr = mem;
@@ -872,7 +872,7 @@ constexpr void place_arr( _raw_arr<T_Tp> mem, addr_t span, TS_Args&&... args ) {
 /// @tparam T_Tp 
 /// @param mem 
 /// @param span 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr void flush_arr( _raw_arr<T_Tp> mem, addr_t span ) {
     for ( addr_t i = span-1; i < span; --i )
         mem[i].~T_Tp( );
@@ -913,7 +913,7 @@ inline buffer_m create_buffer( addr_t size, _ali_t align ) {
 /// @param span 
 /// @param ...args one argument = one object ( amount crossing span is undefined behavior )
 /// @return 
-template < typename T_Tp, typename... TS_Args >
+template < _type::Pointable T_Tp, typename... TS_Args >
 constexpr _raw_arr<T_Tp> create_arr( addr_t span, TS_Args&&... args ) {
     arr<T_Tp> mem = create_buffer( sizeof(T_Tp) * span, alignof(T_Tp) );
     place_arr<T_Tp,TS_Args...>( mem, span, _type::forward<TS_Args>( args )... );
@@ -926,7 +926,7 @@ constexpr _raw_arr<T_Tp> create_arr( addr_t span, TS_Args&&... args ) {
 /// @param span 
 /// @param ...args one argument = one object ( amount crossing span is undefined behavior )
 /// @return 
-template < typename T_Tp, typename... TS_Args >
+template < _type::Pointable T_Tp, typename... TS_Args >
 constexpr _raw_arr<T_Tp> make_arr( addr_t span, TS_Args&&... args ) {
     #if FCOOLMACRO_MEMEXCEPT
         buffer_c mem( new T_Tp[span]( _type::forward<TS_Args>( args )... ) );
@@ -953,7 +953,7 @@ inline void delete_buffer( buffer_c mem, _ali_t align ) noexcept {
 /// @tparam T_Tp 
 /// @param mem 
 /// @param span 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr void delete_arr( _raw_arr<T_Tp> mem, addr_t span ) {
     flush_arr<T_Tp>( mem, span );
     delete_buffer( mem, alignof(T_Tp) );
@@ -962,7 +962,7 @@ constexpr void delete_arr( _raw_arr<T_Tp> mem, addr_t span ) {
 /// @warning ### only works on arrays created with make_arr( ... )
 /// @tparam T_Tp 
 /// @param mem 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 constexpr void free_arr( _raw_arr<T_Tp> mem ) {
     delete[] static_cast<T_Tp*>( mem );
 }
@@ -1029,7 +1029,7 @@ protected:
 /// @brief allocated object that will automatically be freed on cleanup
 /// @brief *will not construct or deconstruct*
 /// @tparam T_Tp 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct smart_raw_obj : public _raw_obj<T_Tp>
 {
     inline smart_raw_obj( )
@@ -1044,7 +1044,7 @@ struct smart_raw_obj : public _raw_obj<T_Tp>
 /// @brief allocated array that will automatically be freed on cleanup
 /// @brief *will not construct or deconstruct*
 /// @tparam T_Tp 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct smart_raw_arr : public _raw_arr<T_Tp>
 {
     inline smart_raw_arr( addr_t span )
@@ -1059,7 +1059,7 @@ struct smart_raw_arr : public _raw_arr<T_Tp>
 
 /// @brief allocated and constructed object that will automatically be freed and deconstructed on cleanup
 /// @tparam T_Tp 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct smart_obj : public _raw_obj<T_Tp>
 {
     template < typename... TS_Args >
@@ -1074,7 +1074,7 @@ struct smart_obj : public _raw_obj<T_Tp>
 };
 /// @brief allocated and constructed array that will automatically be freed and deconstructed on cleanup
 /// @tparam T_Tp 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct smart_arr : public arr_view<T_Tp>
 {
     using arr_view<T_Tp>::span;
@@ -1091,7 +1091,7 @@ struct smart_arr : public arr_view<T_Tp>
 
 /// @brief new object that will automatically be deleted on cleanup
 /// @tparam T_Tp 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct smart_new_obj : public _raw_obj<T_Tp>
 {
     template < typename... TS_Args >
@@ -1106,7 +1106,7 @@ struct smart_new_obj : public _raw_obj<T_Tp>
 };
 /// @brief new array that will automatically be deleted on cleanup
 /// @tparam T_Tp 
-template < typename T_Tp >
+template < _type::Pointable T_Tp >
 struct smart_new_arr : public _raw_arr<T_Tp>
 {
     template < typename... TS_Args >

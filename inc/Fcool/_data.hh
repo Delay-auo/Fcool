@@ -22,14 +22,14 @@ namespace Fcool::_data
     /// @brief #### pair containing two values
     /// @tparam T_first 
     /// @tparam T_second 
-    template < typename T_first, typename T_second = T_first >
+    template < _type::Pointable T_first, _type::Pointable T_second = T_first >
     struct pair
     {
         T_first first;
         T_second second;
     };
     //
-    template < typename T_Tp >
+    template < _type::Pointable T_Tp >
     struct arr_area
     {
         _mem::_raw_arr<T_Tp> arr;
@@ -58,9 +58,15 @@ namespace Fcool::_data
         constexpr arr_area( arr_area&& that ) noexcept
         : arr( that ), span( that.span ), capacity( that.capacity ) {}
     };
+    //
+    template < _type::Pointable T_Tp >
+    struct allocator final : public _type::_tp_t<T_Tp>
+    {
+        
+    };
     /// @brief #### vector
     /// @tparam T_Tp 
-    template < typename T_Tp >
+    template < _type::Pointable T_Tp >
     class vect
     {
         //
@@ -124,9 +130,9 @@ namespace Fcool::_data
         }
         //
         using C_Tp = _type::_Place_c<T_Tp>;
-        template < typename T_U >
+        template < _type::Pointable T_U >
         friend constexpr vect<T_Tp> __raw_vect( _mem::_raw_arr<T_Tp>, addr_t, addr_t ) noexcept;
-        template < typename T_U >
+        template < _type::Pointable T_U >
         friend constexpr vect<T_Tp> __raw_vect( _mem::_raw_arr<T_Tp>, addr_t ) noexcept;
         constexpr vect( arr_area<T_Tp> that ) noexcept
         : arr( that.arr ), n( that.span ), c( that.capacity ) { }
@@ -584,11 +590,11 @@ namespace Fcool::_data
         //
     };
     //
-    template < typename T_Tp >
+    template < _type::Pointable T_Tp >
     constexpr vect<T_Tp> __raw_vect( _mem::_raw_arr<T_Tp> arr, addr_t span, addr_t capacity ) noexcept {
         return { arr_area<T_Tp>( arr, span, capacity ) };
     }
-    template < typename T_Tp >
+    template < _type::Pointable T_Tp >
     constexpr vect<T_Tp> __raw_vect( _mem::_raw_arr<T_Tp> arr, addr_t span ) noexcept {
         return { arr_area<T_Tp>( arr, span, span ) };
     }
@@ -596,7 +602,7 @@ namespace Fcool::_data
     /// @tparam T_Tp 
     /// @param vec 
     /// @return arr_area that contains the allocated vector data
-    template < typename T_Tp >
+    template < _type::Pointable T_Tp >
     constexpr arr_area<T_Tp> __vect_get_area( vect<T_Tp> vec ) noexcept {
         return { vec.view( ), vec.capacity( ) };
     }
@@ -605,7 +611,7 @@ namespace Fcool::_data
     /// @tparam T_Tp 
     /// @param vec 
     /// @return arr_area that contains the allocated vector data
-    template < typename T_Tp >
+    template < _type::Pointable T_Tp >
     constexpr arr_area<T_Tp> __vect_get_area_and_clear( vect<T_Tp> vec ) noexcept {
         arr_area<T_Tp> r = __vect_get_area( vec );
         vec.__drop( );
