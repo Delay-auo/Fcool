@@ -249,7 +249,7 @@ namespace Fcool::console
         return r;
     }
     //
-    bool __read_key_default_is_wide = false;
+    bool __read_key_default_is_wide = true;
     bool _read_key_code( key_info_t& out ) noexcept {
         return fwh_readkey_ANSI( impl_ask, out );
     }
