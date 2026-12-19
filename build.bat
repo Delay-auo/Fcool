@@ -12,7 +12,7 @@ set LIBNAME=Fcoolib-win
 
 set "DIR_RUN=run"
 
-set "GPP_ARGS=-Wall -Wextra -Wpedantic -Werror -pedantic-errors -Wconversion -Wsign-conversion -Wshadow -Wold-style-cast -Wcast-align -Wnon-virtual-dtor -Woverloaded-virtual -Wnull-dereference -Wdouble-promotion -Wformat=2"
+set "GPP_ARGS=-Wall -Wextra -Wpedantic -Werror -pedantic-errors -Wconversion -Wsign-conversion -Wshadow -Wold-style-cast -Wcast-align -Wnon-virtual-dtor -Woverloaded-virtual -Wnull-dereference -Wdouble-promotion -Wformat=2 -Wno-unused-parameter"
 set "GPP_OPTI=-nostdinc++ -nostdlib++ -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-elide-constructors"
 set "GPP_BASE=-m64 -std=c++20"
 
