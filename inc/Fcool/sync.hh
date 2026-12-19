@@ -12,6 +12,7 @@
 #define FCOOL_HEAD_SYNC 0.1
 
 
+#include "Fcool/_mem.hh"
 #include "Fcool/_time.hh"
 #include "Fcool/_init.hh"
 
