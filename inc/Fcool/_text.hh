@@ -240,7 +240,7 @@ namespace Fcool::_text
     template < _cpu::check_any_chr T_Chr, _cpu::check_any_chr T_Out = T_Chr >
     constexpr len_t convert( _str<T_Chr> str, _ptr<T_Out> ptr, len_t len ) {
         if constexpr ( _type::is_same<T_Chr,T_Out> ) {
-           _mem::copy( str, ptr, len );
+           _mem::copy<T_Chr>( str, ptr, len );
             return len;
         } else {
             static_assert( !_type::is_same<T_Chr,_cpu::chr__quad> );
