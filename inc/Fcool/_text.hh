@@ -95,27 +95,30 @@ namespace Fcool::_text
     /// @brief allocates a new pointer string
     /// @warning #### must be deallocated using free_ptr
     /// @tparam T_Chr character format
+    /// @tparam T_allocator 
     /// @param l length of the new string
     /// @return pointer string
-    template < _cpu::check_any_chr T_Chr >
+    template < _cpu::check_any_chr T_Chr, _mem::allocator_t T_allocator = _mem::allocator >
     inline _ptr<T_Chr> _make_ptr( len_t l ) noexcept {
-        return _mem::create_buffer( l * sizeof( T_Chr ) );
+        return T_allocator.create_buffer( l * sizeof( T_Chr ) );
     }
     /// @brief allocates a new pointer string filled with empty characters
     /// @warning #### must be deallocated using free_ptr
     /// @tparam T_Chr character format
+    /// @tparam T_allocator 
     /// @param l length of the new string
     /// @return pointer string
-    template < _cpu::check_any_chr T_Chr >
+    template < _cpu::check_any_chr T_Chr, _mem::allocator_t T_allocator = _mem::allocator >
     inline _ptr<T_Chr> _make_ptr_empty( len_t l ) noexcept {
-        return _mem::create_arr< T_Chr >( l );
+        return T_allocator.create_arr< T_Chr >( l );
     }
     /// @brief frees allocated pointer string
     /// @tparam T_Chr character format
+    /// @tparam T_allocator 
     /// @param s pointer string
-    template < _cpu::check_any_chr T_Chr >
+    template < _cpu::check_any_chr T_Chr, _mem::allocator_t T_allocator = _mem::allocator >
     inline void _free_str( _str<T_Chr> s ) noexcept {
-        _mem::delete_buffer( _mem::cast_buffer_c( s ) );
+        T_allocator.delete_buffer( _mem::cast_buffer_c( s ) );
     }
     /// @brief allocates a new base-range pointer string
     /// @warning must be deallocated using free_ptr_code
@@ -499,7 +502,7 @@ namespace Fcool::_text
     constexpr view_code_str pass_str = { "true", unit + unit + unit + unit };
     constexpr view_code_str fail_str = { "false", unit + unit + unit + unit + unit };
     //
-    template < _cpu::check_any_chr T_Chr >
+    template < _cpu::check_any_chr T_Chr, _mem::allocator_t T_allocator = _mem::allocator >
     class _edit
     {
         _data::vect<T_Chr> data;
@@ -535,7 +538,7 @@ namespace Fcool::_text
             const size_t width = bit_count > min_w ? bit_count : min_w;
             if ( width >= max_len / sizeof(T_Chr) )
                 return { nullptr, zero };
-            _mem::_raw_arr<T_Chr> arr = _mem::create_buffer( sizeof(T_Chr) * ( width + unit ), alignof(T_Chr) );
+            _mem::_raw_arr<T_Chr> arr = T_allocator.create_buffer( sizeof(T_Chr) * ( width + unit ), alignof(T_Chr) );
             if ( !arr )
                 return { nullptr, zero };
             size_t len = zero;
@@ -573,22 +576,22 @@ namespace Fcool::_text
             if ( !digits.view( ) )
                 return digits;
             if ( is_negative ) {
-                _mem::_raw_arr<T_Chr> arr = _mem::create_buffer( sizeof(T_Chr) * ( digits.length( ) + unit ), alignof(T_Chr) );
+                _mem::_raw_arr<T_Chr> arr = T_allocator.create_buffer( sizeof(T_Chr) * ( digits.length( ) + unit ), alignof(T_Chr) );
                 if ( !arr ) {
-                    _mem::delete_buffer( _mem::cast<void>( digits.view( ) ), alignof(T_Chr) );
+                    T_allocator.delete_buffer( _mem::cast<void>( digits.view( ) ), alignof(T_Chr) );
                     return { nullptr, zero };
                 }
                 arr[0] = sign_neg;
                 _ptr<T_Chr> out = arr;
                 out += static_cast<addr_t>( unit );
                _mem::copy( digits.view( ), out, digits.length( ) );
-                _mem::delete_buffer( _mem::cast<void>( digits.view( ) ), alignof(T_Chr) );
+                T_allocator.delete_buffer( _mem::cast<void>( digits.view( ) ), alignof(T_Chr) );
                 return { arr, digits.length( ) + unit };
             }
             return digits;
         }
         static constexpr _view_str<T_Chr> _literal_buf( const char* text, size_t len ) {
-            _mem::_raw_arr<T_Chr> arr = _mem::create_buffer( sizeof(T_Chr) * len, alignof(T_Chr) );
+            _mem::_raw_arr<T_Chr> arr = T_allocator.create_buffer( sizeof(T_Chr) * len, alignof(T_Chr) );
             if ( !arr )
                 return { nullptr, zero };
             for ( size_t i = zero; i < len; ++i )
@@ -615,7 +618,7 @@ namespace Fcool::_text
             const size_t capacity = int_max + prec + quad + prefix;
             if ( capacity > max_len / sizeof(T_Chr) )
                 return { nullptr, zero };
-            _mem::_raw_arr<T_Chr> arr = _mem::create_buffer( sizeof(T_Chr) * capacity, alignof(T_Chr) );
+            _mem::_raw_arr<T_Chr> arr = T_allocator.create_buffer( sizeof(T_Chr) * capacity, alignof(T_Chr) );
             if ( !arr )
                 return { nullptr, zero };
             size_t len = zero;
@@ -1027,7 +1030,7 @@ namespace Fcool::_text
         constexpr bool add_at( addr_t p, T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, deci ) ) {
             _view_str<T_Chr> buff = _dec_buf<T_Flt>( v, prec );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a boolean value at a specified position
@@ -1040,10 +1043,10 @@ namespace Fcool::_text
             else {
                 view_code_str view = v ? pass_str : fail_str;
                 const _text::len_t l = view.length( );
-                _ptr<T_Chr> ptr = _mem::create_handle( sizeof(T_Chr) * l, alignof(T_Chr) );
+                _ptr<T_Chr> ptr = T_allocator.create_handle( sizeof(T_Chr) * l, alignof(T_Chr) );
                 if ( ptr ) {
                     bool r = add_at( p, ptr, convert<_cpu::chr_code,T_Chr>( view.view( ), ptr, l ) );
-                    _mem::delete_handle( ptr, alignof(T_Chr) );
+                    T_allocator.delete_handle( ptr, alignof(T_Chr) );
                     return r;
                 }
                 return fail;
@@ -1264,10 +1267,10 @@ namespace Fcool::_text
             else {
                 view_code_str view = v ? pass_str : fail_str;
                 const _text::len_t l = view.length( );
-                _ptr<T_Chr> ptr = _mem::create_handle( sizeof(T_Chr) * l, alignof(T_Chr) );
+                _ptr<T_Chr> ptr = T_allocator.create_handle( sizeof(T_Chr) * l, alignof(T_Chr) );
                 if ( ptr ) {
                     bool r = add_back( ptr, convert<_cpu::chr_code,T_Chr>( view.view( ), ptr, l ) );
-                    _mem::delete_handle( ptr, alignof(T_Chr) );
+                    T_allocator.delete_handle( ptr, alignof(T_Chr) );
                     return r;
                 }
                 return fail;
@@ -1341,7 +1344,7 @@ namespace Fcool::_text
         constexpr bool add_at_hex_u( addr_t p, T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Nat>( v, min_w, pass );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a signed integer in uppercase hexadecimal form at a specified position
@@ -1353,7 +1356,7 @@ namespace Fcool::_text
         constexpr bool add_at_hex_u( addr_t p, T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Int>( v, min_w, pass );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a floating-point value in uppercase hexadecimal form at a specified position
@@ -1365,7 +1368,7 @@ namespace Fcool::_text
         constexpr bool add_at_hex_u( addr_t p, T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, hexa ) ) {
             _view_str<T_Chr> buff = hex_buff( v, prec, pass );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert an unsigned integer in lowercase hexadecimal form at a specified position
@@ -1377,7 +1380,7 @@ namespace Fcool::_text
         constexpr bool add_at_hex_l( addr_t p, T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Nat>( v, min_w, fail );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a signed integer in lowercase hexadecimal form at a specified position
@@ -1389,7 +1392,7 @@ namespace Fcool::_text
         constexpr bool add_at_hex_l( addr_t p, T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Int>( v, min_w, fail );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a floating-point value in lowercase hexadecimal form at a specified position
@@ -1401,7 +1404,7 @@ namespace Fcool::_text
         constexpr bool add_at_hex_l( addr_t p, T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, hexa ) ) {
             _view_str<T_Chr> buff = hex_buff( v, prec, fail );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert an unsigned integer in decimal form at a specified position
@@ -1413,7 +1416,7 @@ namespace Fcool::_text
         constexpr bool add_at_dec( addr_t p, T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = dec_buf<T_Nat>( v, min_w );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a signed integer in decimal form at a specified position
@@ -1425,7 +1428,7 @@ namespace Fcool::_text
         constexpr bool add_at_dec( addr_t p, T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = dec_buf<T_Int>( v, min_w );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a floating-point value in decimal form at a specified position
@@ -1437,7 +1440,7 @@ namespace Fcool::_text
         constexpr bool add_at_dec( addr_t p, T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, deci ) ) {
             _view_str<T_Chr> buff = _dec_buf( v, prec );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert an unsigned integer in octal form at a specified position
@@ -1449,7 +1452,7 @@ namespace Fcool::_text
         constexpr bool add_at_oct( addr_t p, T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = oct_buf<T_Nat>( v, min_w );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a signed integer in octal form at a specified position
@@ -1461,7 +1464,7 @@ namespace Fcool::_text
         constexpr bool add_at_oct( addr_t p, T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = oct_buf<T_Int>( v, min_w );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a floating-point value in octal form at a specified position
@@ -1473,7 +1476,7 @@ namespace Fcool::_text
         constexpr bool add_at_oct( addr_t p, T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, octa ) ) {
             _view_str<T_Chr> buff = oct_buf( v, prec );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert an unsigned integer in binary form at a specified position
@@ -1485,7 +1488,7 @@ namespace Fcool::_text
         constexpr bool add_at_bin( addr_t p, T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = bin_buf<T_Nat>( v, min_w );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a signed integer in binary form at a specified position
@@ -1497,7 +1500,7 @@ namespace Fcool::_text
         constexpr bool add_at_bin( addr_t p, T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = bin_buf<T_Int>( v, min_w );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         /// @brief insert a floating-point value in binary form at a specified position
@@ -1509,7 +1512,7 @@ namespace Fcool::_text
         constexpr bool add_at_bin( addr_t p, T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, dual ) ) {
             _view_str<T_Chr> buff = bin_buf( v, prec );
             bool r = add_at( p, buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
             return r;
         }
         //
@@ -1520,7 +1523,7 @@ namespace Fcool::_text
         constexpr void add_front_hex_u( T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Nat>( v, min_w, pass );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend a signed integer in uppercase hexadecimal form
         /// @param v value
@@ -1529,7 +1532,7 @@ namespace Fcool::_text
         constexpr void add_front_hex_u( T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Int>( v, min_w, pass );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend a floating-point value in uppercase hexadecimal form
         /// @param v value
@@ -1538,7 +1541,7 @@ namespace Fcool::_text
         constexpr void add_front_hex_u( T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, hexa ) ) {
             _view_str<T_Chr> buff = hex_buff( v, prec, pass );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend an unsigned integer in lowercase hexadecimal form
         /// @param v value
@@ -1547,7 +1550,7 @@ namespace Fcool::_text
         constexpr void add_front_hex_l( T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Nat>( v, min_w, fail );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend a signed integer in lowercase hexadecimal form
         /// @param v value
@@ -1556,7 +1559,7 @@ namespace Fcool::_text
         constexpr void add_front_hex_l( T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Int>( v, min_w, fail );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend a floating-point value in lowercase hexadecimal form
         /// @param v value
@@ -1565,7 +1568,7 @@ namespace Fcool::_text
         constexpr void add_front_hex_l( T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, hexa ) ) {
             _view_str<T_Chr> buff = hex_buff( v, prec, fail );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend an unsigned integer in decimal form
         /// @param v value
@@ -1574,7 +1577,7 @@ namespace Fcool::_text
         constexpr void add_front_dec( T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = dec_buf<T_Nat>( v, min_w );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend a signed integer in decimal form
         /// @param v value
@@ -1583,7 +1586,7 @@ namespace Fcool::_text
         constexpr void add_front_dec( T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = dec_buf<T_Int>( v, min_w );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend a floating-point value in decimal form
         /// @param v value
@@ -1592,7 +1595,7 @@ namespace Fcool::_text
         constexpr void add_front_dec( T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, deci ) ) {
             _view_str<T_Chr> buff = _dec_buf( v, prec );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend an unsigned integer in octal form
         /// @param v value
@@ -1601,7 +1604,7 @@ namespace Fcool::_text
         constexpr void add_front_oct( T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = oct_buf<T_Nat>( v, min_w );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend a signed integer in octal form
         /// @param v value
@@ -1610,7 +1613,7 @@ namespace Fcool::_text
         constexpr void add_front_oct( T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = oct_buf<T_Int>( v, min_w );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend a floating-point value in octal form
         /// @param v value
@@ -1619,7 +1622,7 @@ namespace Fcool::_text
         constexpr void add_front_oct( T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, octa ) ) {
             _view_str<T_Chr> buff = oct_buf( v, prec );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend an unsigned integer in binary form
         /// @param v value
@@ -1628,7 +1631,7 @@ namespace Fcool::_text
         constexpr void add_front_bin( T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = bin_buf<T_Nat>( v, min_w );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend a signed integer in binary form
         /// @param v value
@@ -1637,7 +1640,7 @@ namespace Fcool::_text
         constexpr void add_front_bin( T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = bin_buf<T_Int>( v, min_w );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief prepend a floating-point value in binary form
         /// @param v value
@@ -1646,7 +1649,7 @@ namespace Fcool::_text
         constexpr void add_front_bin( T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, dual ) ) {
             _view_str<T_Chr> buff = bin_buf( v, prec );
             add_front( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         //
         /// @brief append an unsigned integer in uppercase hexadecimal form
@@ -1656,7 +1659,7 @@ namespace Fcool::_text
         constexpr void add_back_hex_u( T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Nat>( v, min_w, pass );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append a signed integer in uppercase hexadecimal form
         /// @param v value
@@ -1665,7 +1668,7 @@ namespace Fcool::_text
         constexpr void add_back_hex_u( T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Int>( v, min_w, pass );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append a floating-point value in uppercase hexadecimal form
         /// @param v value
@@ -1674,7 +1677,7 @@ namespace Fcool::_text
         constexpr void add_back_hex_u( T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, hexa ) ) {
             _view_str<T_Chr> buff = hex_buff( v, prec, pass );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append an unsigned integer in lowercase hexadecimal form
         /// @param v value
@@ -1683,7 +1686,7 @@ namespace Fcool::_text
         constexpr void add_back_hex_l( T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Nat>( v, min_w, pass );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append a signed integer in lowercase hexadecimal form
         /// @param v value
@@ -1692,7 +1695,7 @@ namespace Fcool::_text
         constexpr void add_back_hex_l( T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = hex_buff<T_Int>( v, min_w, pass );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append a floating-point value in lowercase hexadecimal form
         /// @param v value
@@ -1701,7 +1704,7 @@ namespace Fcool::_text
         constexpr void add_back_hex_l( T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, hexa ) ) {
             _view_str<T_Chr> buff = hex_buff( v, prec, fail );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append an unsigned integer in decimal form
         /// @param v value
@@ -1710,7 +1713,7 @@ namespace Fcool::_text
         constexpr void add_back_dec( T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = dec_buf<T_Nat>( v, min_w );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append a signed integer in decimal form
         /// @param v value
@@ -1719,7 +1722,7 @@ namespace Fcool::_text
         constexpr void add_back_dec( T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = dec_buf<T_Int>( v, min_w );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append a floating-point value in decimal form
         /// @param v value
@@ -1728,7 +1731,7 @@ namespace Fcool::_text
         constexpr void add_back_dec( T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, deci ) ) {
             _view_str<T_Chr> buff = _dec_buf( v, prec );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append an unsigned integer in octal form
         /// @param v value
@@ -1737,7 +1740,7 @@ namespace Fcool::_text
         constexpr void add_back_oct( T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = oct_buf<T_Nat>( v, min_w );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append a signed integer in octal form
         /// @param v value
@@ -1746,7 +1749,7 @@ namespace Fcool::_text
         constexpr void add_back_oct( T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = oct_buf<T_Int>( v, min_w );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append a floating-point value in octal form
         /// @param v value
@@ -1755,7 +1758,7 @@ namespace Fcool::_text
         constexpr void add_back_oct( T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, octa ) ) {
             _view_str<T_Chr> buff = oct_buf( v, prec );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append an unsigned integer in binary form
         /// @param v value
@@ -1764,7 +1767,7 @@ namespace Fcool::_text
         constexpr void add_back_bin( T_Nat v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = bin_buf<T_Nat>( v, min_w );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append a signed integer in binary form
         /// @param v value
@@ -1773,7 +1776,7 @@ namespace Fcool::_text
         constexpr void add_back_bin( T_Int v, len_t min_w = unit ) {
             _view_str<T_Chr> buff = bin_buf<T_Int>( v, min_w );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         /// @brief append a floating-point value in binary form
         /// @param v value
@@ -1782,7 +1785,7 @@ namespace Fcool::_text
         constexpr void add_back_bin( T_Flt v, size_t prec = __flt_default_prec( _cpu::val_flt_fraction<T_Flt>, dual ) ) {
             _view_str<T_Chr> buff = bin_buf( v, prec );
             add_back( buff );
-            _mem::delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
+            T_allocator.delete_buffer( _mem::cast<void>( buff.view( ) ), alignof(T_Chr) );
         }
         //
         /// @brief finds the first occurrence of the given character
