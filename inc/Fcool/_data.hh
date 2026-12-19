@@ -1,6 +1,6 @@
 /**
  * @headerfile Fcool/_data.hh
- * @version 1.0
+ * @version 1.1
  * @author Matias Viitanen
  * @since Fcool 0.1
  * @copyright (C) Matias Viitanen 2025 - 2026
@@ -22,16 +22,17 @@ namespace Fcool::_data
     /// @brief #### pair containing two values
     /// @tparam T_first 
     /// @tparam T_second 
-    template < _type::Pointable T_first, _type::Pointable T_second = T_first >
+    template < _mem::_check T_first, _mem::_check T_second = T_first >
     struct pair
     {
         T_first first;
         T_second second;
     };
     //
-    template < _type::Pointable T_Tp >
+    template < _mem::_check T_Tp, _mem::allocator_t T_allocator = _mem::allocator >
     struct arr_area
     {
+        static constexpr _mem::allocator_t allocator = T_allocator;
         _mem::_raw_arr<T_Tp> arr;
         addr_t span;
         addr_t capacity = zero;
@@ -59,14 +60,10 @@ namespace Fcool::_data
         : arr( that ), span( that.span ), capacity( that.capacity ) {}
     };
     //
-    template < _type::Pointable T_Tp >
-    struct allocator final : public _type::_tp_t<T_Tp>
-    {
-        
-    };
     /// @brief #### vector
     /// @tparam T_Tp 
-    template < _type::Pointable T_Tp >
+    /// @tparam T_allocator 
+    template < _mem::_check T_Tp, _mem::allocator_t T_allocator = _mem::allocator >
     class vect
     {
         //
@@ -75,7 +72,7 @@ namespace Fcool::_data
         addr_t c = zero;
         constexpr void __free( ) const {
             if ( arr )
-                _mem::delete_buffer( arr, alignof(T_Tp) );
+                T_allocator.delete_buffer( arr, alignof(T_Tp) );
         }
         constexpr void __swap( _mem::_raw_arr<T_Tp> new_arr, addr_t new_c ) noexcept {
             arr = new_arr;
@@ -95,7 +92,7 @@ namespace Fcool::_data
             const addr_t max_span = _cpu::val_max_addr / sizeof(T_Tp);
             if ( span >= max_span )
                 return fail;
-            _mem::arr<T_Tp> new_arr = _mem::create_buffer( sizeof(T_Tp) * span, alignof(T_Tp) );
+            _mem::arr<T_Tp> new_arr = T_allocator.create_buffer( sizeof(T_Tp) * span, alignof(T_Tp) );
             if ( !new_arr )
                 return fail;
             if ( arr && n ) {
@@ -109,7 +106,7 @@ namespace Fcool::_data
             _mem::arr<T_Tp> old_arr = arr;
             __swap( new_arr, span );
             if ( old_arr )
-                _mem::delete_buffer( old_arr, alignof(T_Tp) );
+                T_allocator.delete_buffer( old_arr, alignof(T_Tp) );
             return pass;
         }
         constexpr bool __grow( addr_t at, addr_t span ) noexcept {
@@ -130,16 +127,16 @@ namespace Fcool::_data
         }
         //
         using C_Tp = _type::_Place_c<T_Tp>;
-        template < _type::Pointable T_U >
-        friend constexpr vect<T_Tp> __raw_vect( _mem::_raw_arr<T_Tp>, addr_t, addr_t ) noexcept;
-        template < _type::Pointable T_U >
-        friend constexpr vect<T_Tp> __raw_vect( _mem::_raw_arr<T_Tp>, addr_t ) noexcept;
-        constexpr vect( arr_area<T_Tp> that ) noexcept
+        template < _mem::_check T_Up, _mem::allocator_t T_allocator_ >
+        friend constexpr vect<T_Tp,T_allocator_> __raw_vect( arr_area<T_Up,T_allocator_> ) noexcept;
+        template < _mem::_check T_Up, _mem::allocator_t T_allocator_ >
+        friend constexpr vect<T_Tp,T_allocator_> __raw_vect( _mem::_raw_arr<T_Tp>, addr_t, addr_t ) noexcept;
+        template < _mem::_check T_Up, _mem::allocator_t T_allocator_ >
+        friend constexpr vect<T_Tp,T_allocator_> __raw_vect( _mem::_raw_arr<T_Tp>, addr_t ) noexcept;
+        constexpr vect( arr_area<T_Tp,T_allocator> that ) noexcept
         : arr( that.arr ), n( that.span ), c( that.capacity ) { }
         //
     public:
-        //
-        static_assert( !_type::is_void<T_Tp> );
         //
         constexpr vect( ) {
             n = c;
@@ -147,7 +144,7 @@ namespace Fcool::_data
         template < typename... TS_Args >
         constexpr vect( addr_t span, TS_Args&&... args ) {
             if ( span < _cpu::val_max_addr/sizeof(T_Tp) )
-                __swap( _mem::create_buffer( sizeof(T_Tp) * span, alignof(T_Tp) ), span );
+                __swap( T_allocator.create_buffer( sizeof(T_Tp) * span, alignof(T_Tp) ), span );
             n = c;
             __place_every( _type::forward<TS_Args>( args )... );
         }
@@ -194,7 +191,7 @@ namespace Fcool::_data
                 __drop( );
                 return pass;
             }
-            _mem::arr<T_Tp> new_arr = _mem::create_buffer( sizeof(T_Tp) * n, alignof(T_Tp) );
+            _mem::arr<T_Tp> new_arr = T_allocator.create_buffer( sizeof(T_Tp) * n, alignof(T_Tp) );
             if ( new_arr ) {
                 _mem::copy<T_Tp>( arr, new_arr, n );
                 __swap( new_arr, n );
@@ -590,30 +587,36 @@ namespace Fcool::_data
         //
     };
     //
-    template < _type::Pointable T_Tp >
-    constexpr vect<T_Tp> __raw_vect( _mem::_raw_arr<T_Tp> arr, addr_t span, addr_t capacity ) noexcept {
-        return { arr_area<T_Tp>( arr, span, capacity ) };
+    template < _mem::_check T_Tp, _mem::allocator_t T_allocator >
+    constexpr vect<T_Tp,T_allocator> __raw_vect( arr_area<T_Tp,T_allocator> arr ) noexcept {
+        return { arr };
     }
-    template < _type::Pointable T_Tp >
-    constexpr vect<T_Tp> __raw_vect( _mem::_raw_arr<T_Tp> arr, addr_t span ) noexcept {
-        return { arr_area<T_Tp>( arr, span, span ) };
+    template < _mem::_check T_Tp, _mem::allocator_t T_allocator = _mem::allocator >
+    constexpr vect<T_Tp,T_allocator> __raw_vect( _mem::_raw_arr<T_Tp> arr, addr_t span, addr_t capacity ) noexcept {
+        return { arr_area<T_Tp,T_allocator>( arr, span, capacity ) };
+    }
+    template < _mem::_check T_Tp, _mem::allocator_t T_allocator = _mem::allocator >
+    constexpr vect<T_Tp,T_allocator> __raw_vect( _mem::_raw_arr<T_Tp> arr, addr_t span ) noexcept {
+        return { arr_area<T_Tp,T_allocator>( arr, span, span ) };
     }
     /// @brief get the vector pointer, size and capacity as arr_area
     /// @tparam T_Tp 
+    /// @tparam T_allocator 
     /// @param vec 
     /// @return arr_area that contains the allocated vector data
-    template < _type::Pointable T_Tp >
-    constexpr arr_area<T_Tp> __vect_get_area( vect<T_Tp> vec ) noexcept {
+    template < _mem::_check T_Tp, _mem::allocator_t T_allocator >
+    constexpr arr_area<T_Tp,T_allocator> __vect_get_area( vect<T_Tp,T_allocator> vec ) noexcept {
         return { vec.view( ), vec.capacity( ) };
     }
     /// @brief get the vector pointer, size and capacity as arr_area
     /// @warning clears the vector
     /// @tparam T_Tp 
+    /// @tparam T_allocator 
     /// @param vec 
     /// @return arr_area that contains the allocated vector data
-    template < _type::Pointable T_Tp >
-    constexpr arr_area<T_Tp> __vect_get_area_and_clear( vect<T_Tp> vec ) noexcept {
-        arr_area<T_Tp> r = __vect_get_area( vec );
+    template < _mem::_check T_Tp, _mem::allocator_t T_allocator >
+    constexpr arr_area<T_Tp,T_allocator> __vect_get_area_and_clear( vect<T_Tp,T_allocator> vec ) noexcept {
+        arr_area<T_Tp,T_allocator> r = __vect_get_area( vec );
         vec.__drop( );
         return r;
     }

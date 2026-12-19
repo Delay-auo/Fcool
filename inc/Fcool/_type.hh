@@ -1,6 +1,6 @@
 /**
  * @headerfile Fcool/_type.hh
- * @version 1.1
+ * @version 1.2
  * @author Matias Viitanen
  * @since Fcool 0.1
  * @copyright (C) Matias Viitanen 2025 - 2026
@@ -205,6 +205,24 @@ namespace _meta
     struct logical_is_assignable
         : _bool< logical_is_assignable_help< T_To, T_From >::getter > { };
     //
+    template < typename T_Tp, typename T_Base >
+    struct logical_is_baseof_help
+    {
+    private:
+        static constexpr bool test(const T_Base*) {
+            return true;
+        }
+        static constexpr bool test(...) {
+            return false;
+        }
+    public:
+        static constexpr bool getter =
+            test(static_cast<T_Tp*>(nullptr));
+    };
+    template < typename T_Tp, typename T_Base >
+    struct logical_is_baseof
+        : _bool< logical_is_baseof_help< T_Tp, T_Base >::getter > { };
+    //
     template < typename T_Tp > struct trait_remove_lval : _tp_t< T_Tp > { };
     template < typename T_Tp > struct trait_remove_lval<T_Tp&> : _tp_t< T_Tp > { };
     template < typename T_Tp > struct trait_remove_rval : _tp_t< T_Tp > { };
@@ -268,11 +286,11 @@ namespace _meta
     template < typename T_Tp > struct trait_is_cvlrval<const T_Tp> : _bool_pass { };
     template < typename T_Tp > struct trait_is_cvlrval<volatile T_Tp> : _bool_pass { };
     template < typename T_Tp > struct trait_is_cvlrval<const volatile T_Tp> : _bool_pass { };
-    template < typename T_Tp > struct trait_is_cvlrval<T_Tp&> : _bool_pass { };
+    template < typename T_Tp > struct trait_is_cvlrval<T_Tp&> : _bool_fail { };
     template < typename T_Tp > struct trait_is_cvlrval<const T_Tp&> : _bool_pass { };
     template < typename T_Tp > struct trait_is_cvlrval<volatile T_Tp&> : _bool_pass { };
     template < typename T_Tp > struct trait_is_cvlrval<const volatile T_Tp&> : _bool_pass { };
-    template < typename T_Tp > struct trait_is_cvlrval<T_Tp&&> : _bool_pass { };
+    template < typename T_Tp > struct trait_is_cvlrval<T_Tp&&> : _bool_fail { };
     template < typename T_Tp > struct trait_is_cvlrval<const T_Tp&&> : _bool_pass { };
     template < typename T_Tp > struct trait_is_cvlrval<volatile T_Tp&&> : _bool_pass { };
     template < typename T_Tp > struct trait_is_cvlrval<const volatile T_Tp&&> : _bool_pass { };
@@ -383,10 +401,11 @@ template < typename T_Tp > constexpr bool _Check_c =     _vl_get< _meta::trait_i
 /// @brief check if a type is volatile qualified
 /// @tparam T_Tp 
 template < typename T_Tp > constexpr bool _Check_v =     _vl_get< _meta::trait_is_v< T_Tp > >;
-/// @brief check if a type has any qualifiers
+/// @brief check if a type has any qualifiers ignoring all references
+/// @warning ### use _Check_cvref instead for qualified references
 /// @tparam T_Tp 
 template < typename T_Tp > constexpr bool _Check_cv =    _vl_get< _meta::trait_is_cv< T_Tp > >;
-/// @brief check if a type has qualifiers or references
+/// @brief check if a type has qualifiers counting references
 /// @tparam T_Tp 
 template < typename T_Tp > constexpr bool _Check_cvref = _vl_get< _meta::trait_is_cvlrval< T_Tp > >;
 /// @brief check if a type is a array
@@ -484,9 +503,6 @@ template < typename T_Tp > constexpr bool is_mutable                     = !_Che
 /// @brief check if a type doesn't have volatile qualifier
 /// @tparam T_Tp 
 template < typename T_Tp > constexpr bool is_optimal                     = !_Check_v< T_Tp >;
-/// @brief check if a type can be used as a pointer (not a reference)
-/// @tparam T_Tp 
-template < typename T_Tp > constexpr bool _can_ptr                        = !_Check_ref< T_Tp >;
 /// @brief check if type is constructible with given typed arguments
 /// @tparam T_Tp 
 /// @tparam ...TS_Tp argumens
@@ -499,22 +515,33 @@ template < typename T_From, typename T_To > constexpr bool is_convertible = _vl_
 /// @tparam T_From 
 /// @tparam T_To 
 template < typename T_From, typename T_To > constexpr bool is_assignable = _vl_get< _meta::logical_is_assignable< T_To, T_From > >;
+/// @brief check if type is base of another type
+/// @tparam T_Base 
+/// @tparam T_Derived 
+template < typename T_Base, typename T_Derived > constexpr bool is_base_of = _vl_get< _meta::logical_is_baseof< T_Derived, T_Base > >;
 /// @brief get a type with another types qualifiers
 /// @tparam T_From 
 /// @tparam T_To 
 template < typename T_From, typename T_To >
 using copy_cv = _Set_cv< T_To, _Check_c< T_From >, _Check_v< T_From > >;
 
-template < typename T_Tp > concept Pointable = _can_ptr< T_Tp >;
-
+/// @brief enforced copy constructible check
 template < typename T_Tp > concept check_constructible_copyable = is_constructible< T_Tp, _Place_ex_lc< T_Tp > >;
+/// @brief enforced move constructible check
 template < typename T_Tp > concept check_constructible_moveable = is_constructible< T_Tp, _Place_ex_r< T_Tp > >;
+/// @brief enforced copy+move constructible check
 template < typename T_Tp > concept check_constructible_ = check_constructible_copyable< T_Tp > && check_constructible_moveable< T_Tp >;
+/// @brief enforced copy assignable check
 template < typename T_Tp > concept check_assignable_copyable = is_assignable< T_Tp, _Place_ex_lc< T_Tp > >;
+/// @brief enforced move assignable check
 template < typename T_Tp > concept check_assignable_moveable = is_assignable< T_Tp, _Place_ex_r< T_Tp > >;
+/// @brief enforced copy+move assignable check
 template < typename T_Tp > concept check_assignable_ = check_assignable_copyable< T_Tp > && check_assignable_moveable< T_Tp >;
+/// @brief enforced copy constructible and assignable check
 template < typename T_Tp > concept check_general_copyable = is_assignable< T_Tp, _Place_ex_lc< T_Tp > >;
+/// @brief enforced move constructible and assignable check
 template < typename T_Tp > concept check_general_moveable = is_assignable< T_Tp, _Place_ex_r< T_Tp > >;
+/// @brief enforced copy+move constructible and assignable check
 template < typename T_Tp > concept check_general_ = check_general_copyable< T_Tp > && check_general_moveable< T_Tp >;
 
 
