@@ -7,7 +7,6 @@
 #define FCOOLMACRO_FLOAT64 1
 #define FCOOLMACRO_FLOAT64X 1
 #define FCOOLMACRO_FLOAT128 1
-#define FCOOLMACRO_NO_IMPL 1
 
 #include <placement.hh>
 #include <Fcool/console.hh>
